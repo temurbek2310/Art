@@ -10,6 +10,7 @@ A 3D voxel valley drawn entirely by code: no images, models or sound files. Open
 | Move forward or back | Scroll, pinch, or `+` / `-` |
 | Gust of wind with petals | Click the meadow |
 | Sunrise to night | Time slider, or Day cycle |
+| Spring, summer, autumn, winter | Season buttons; Day cycle also moves to the next season at midnight |
 | Drone flight over the lake | Fly |
 | Wind, birds and crickets | Sound |
 
@@ -20,6 +21,7 @@ A 3D voxel valley drawn entirely by code: no images, models or sound files. Open
 - **Clouds**: ray-marched through a tiling 3D noise texture made at load time.
 - **Lake**: the landscape is drawn a second time upside down and rippled.
 - **Flowers and grass**: instanced, and bent in the vertex shader by one shared wind field.
+- **Seasons**: four weights that ease towards the chosen season. Every block, blade and flower has its own random moment to change, so snow and autumn colour spread across the valley.
 - **Lens**: depth of field, bloom, sun rays and tone mapping as post passes.
 
-For a repeatable still frame, add `?still=1&t=17.5` (`t` is the hour; `x`, `y`, `z` move the camera; `f` from 0 to 1 is a point on the flight).
+For a repeatable still frame, add `?still=1&t=17.5` (`t` is the hour; `s` is the season, 0 to 3; `x`, `y`, `z` move the camera; `f` from 0 to 1 is a point on the flight).

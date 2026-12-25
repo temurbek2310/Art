@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Voxel alpine meadow</title>
-<meta name="claude:search" content="A living 3D voxel landscape drawn entirely by code: a flower meadow, a lake and snowy mountains under drifting clouds. People drag to look around, click the meadow to send a gust of wind, and change the time of day and wind strength. Looks like a Minecraft-style shader scene or a diorama; WebGL, three.js.">
+<meta name="claude:search" content="A living 3D voxel landscape drawn entirely by code: a flower meadow, a lake and snowy mountains under drifting clouds. People drag to look around, click the meadow to send a gust of wind, and change the season, time of day and wind strength. Looks like a Minecraft-style shader scene or a diorama; WebGL, three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..600&display=swap">
 <style>
@@ -19,10 +19,10 @@ canvas:active{cursor:grabbing}
 #load p{margin:0;max-width:34em}
 #bar{width:220px;height:12px;background:#4a6d97}
 #bar i{display:block;height:100%;width:4%;background:#fff}
-#ui{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:900px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;background:#12261af0;padding:8px 16px;border-radius:4px}
-#ui label{flex:1 1 170px;display:flex;align-items:center;gap:10px;height:44px}
+#ui{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:900px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;background:#12261af0;padding:8px 16px 12px;border-radius:4px}
+#ui label{flex:1 1 40%;display:flex;align-items:center;gap:10px;height:44px}
 #ui output{flex:none;min-width:3.1em;font-variant-numeric:tabular-nums}
-#btns{display:flex;gap:6px;flex:none}
+#btns,#seasons{display:flex;flex-wrap:wrap;gap:6px}#seasons{margin-right:auto}
 button{font:inherit;color:#fff;background:#2c4d35;border:0;border-radius:3px;height:44px;padding:0 14px;cursor:pointer}
 button:hover{background:#3b6646}
 button[aria-pressed=true]{background:#ffd23e;color:#1d2408}
@@ -37,7 +37,7 @@ input::-moz-range-thumb{width:20px;height:20px;background:#fff;border:0;border-r
 body.bare #ui,body.bare #hint{display:none}
 #show{display:none;position:fixed;right:16px;bottom:16px;background:#12261ab0}
 body.bare #show{display:block}
-@media(max-width:560px){#ui{padding:6px 12px;left:8px;right:8px;bottom:8px;gap:0 14px}#ui label{flex-basis:100%;height:38px}#btns{width:100%}#btns button{flex:1;padding:0 4px}}
+@media(max-width:560px){#ui{padding:6px 12px;left:8px;right:8px;bottom:8px;gap:0 14px}#ui label{flex-basis:100%;height:38px}#btns,#seasons{width:100%;flex-wrap:nowrap}#ui button{flex:1 1 auto;padding:0 4px;font-size:16px}#ui{row-gap:6px}}
 </style>
 </head>
 <body>
@@ -46,6 +46,12 @@ body.bare #show{display:block}
 <div id="ui">
   <label>Time <input id="time" type="range" min="0" max="24" step="0.05" value="9" aria-label="Time of day"><output id="timeOut">9:00</output></label>
   <label>Wind <input id="wind" type="range" min="0" max="2" step="0.02" value="0.8" aria-label="Wind strength"></label>
+  <div id="seasons" role="group" aria-label="Season">
+    <button id="s0" aria-pressed="true">Spring</button>
+    <button id="s1" aria-pressed="false">Summer</button>
+    <button id="s2" aria-pressed="false">Autumn</button>
+    <button id="s3" aria-pressed="false">Winter</button>
+  </div>
   <div id="btns">
     <button id="fly" aria-pressed="false">Fly</button>
     <button id="day" aria-pressed="false">Day cycle</button>
@@ -204,15 +210,17 @@ const U = {
   uT: { value: 0 }, uW: { value: .8 }, uWT: { value: 0 }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Vector3() }, uSunW: { value: 0 }, uElev: { value: .6 }, uMoonlit: { value: 0 },
   uTop: { value: new THREE.Vector3() }, uHor: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uFogC: { value: new THREE.Vector3() }, uNight: { value: 0 },
   uN3: { value: null }, uMir: { value: 0 }, uClouds: { value: null }, uPtr: { value: new THREE.Vector4(0, 0, 0, 0) }, uGust: { value: new THREE.Vector4(0, 0, 99, 0) },
-  uVP: { value: new THREE.Matrix4() }, uIVP: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uCloudT: { value: 0 }, uDisc: { value: new THREE.Vector3() }
+  uVP: { value: new THREE.Matrix4() }, uIVP: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uCloudT: { value: 0 }, uDisc: { value: new THREE.Vector3() },
+  uSe: { value: new THREE.Vector4(1, 0, 0, 0) }, uCov: { value: 0 }   // season weights: spring, summer, autumn, winter
 };
 const OUT = '\n#define o pc_fragColor\n';                      // three.js already declares the output
 const COMMON = `
 precision highp float; precision highp sampler3D;
-uniform float uT,uW,uWT,uSunW,uElev,uNight,uMir,uMoonlit,uCloudT; uniform vec3 uSun,uSunC,uTop,uHor,uAmb,uFogC,uCam,uDisc; uniform sampler3D uN3;
+uniform vec4 uSe; uniform float uCov; uniform float uT,uW,uWT,uSunW,uElev,uNight,uMir,uMoonlit,uCloudT; uniform vec3 uSun,uSunC,uTop,uHor,uAmb,uFogC,uCam,uDisc; uniform sampler3D uN3;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float cloudShade(vec3 w){ if(uMoonlit>.5) return 1.; float n=texture(uN3,vec3(w.xz/620.-uCloudT*vec2(.011,.002),.37)).r; return mix(1.,.38,smoothstep(.52,.68,n)); }
+float turn(float r,float w){ return smoothstep(r*.85,r*.85+.15,w); }   // each block changes at its own moment
 vec3 fog(vec3 c,vec3 w){ float d=distance(w,uCam); vec3 v=(w-uCam)/d; float low=exp(-max(w.y,0.)/70.);
   float f=1.-exp(-pow(d*(.00062+.0007*low),1.35)); f=min(f,.86);
   float s=pow(max(dot(v,uSun),0.),6.); return mix(c,uFogC+uSunC*s*.22,f); }
@@ -240,8 +248,14 @@ void main(){ float u=position.x,v=position.y,s=aP.w,L=aD.y; vec3 p=aP.xyz; int d
 in vec3 vW,vC; flat in vec3 vF,vS; flat in vec4 vI; in vec4 vE; 
 void main(){ if(uMir>.5&&vW.y<-.05) discard; float s=vI.x; vec3 q=(vW-vF*.02*s)/s, id=floor(q), f=fract(q);
   float px=length(fwidth(q)), near=1.-smoothstep(.35,1.1,px), r=h13(id), r2=h13(id+71.);
-  vec3 c=vC; float side=1.-vF.y;
+  float r3=h13(floor(vW/s*vec3(1.,0.,1.)-vF*.02)+33.), side=1.-vF.y; vec3 c=vC;
+  float green=smoothstep(1.12,1.5,c.g/max(max(c.r,c.b),.001)), white=smoothstep(.38,.55,min(c.r,c.b)), n=texture(uN3,vec3(vW.xz*.012,.8)).r;
+  c=mix(c,mix(vec3(.05,.17,.025),vec3(.24,.30,.055),smoothstep(.45,.8,n+r3*.15)),green*.6*turn(r3,uSe.y));
+  float melt=white*(1.-smoothstep(84.,140.,vW.y+n*50.+r3*14.)); vec3 bare=mix(mix(vec3(.12,.24,.045),vec3(.24,.27,.09),n),vec3(.21,.215,.235)*(.8+.4*r3),smoothstep(18.,52.,vW.y+n*30.+(1.-vS.y)*30.));
+  c=mix(c,bare,melt*turn(r3,uSe.y)); c=mix(c,bare*vec3(1.5,.85,.5),melt*step(vW.y+n*50.,62.)*turn(r3,uSe.z)*.9);
+  vec3 fall=n+r3*.35<.52?vec3(.42,.27,.055):n+r3*.35<.7?vec3(.46,.16,.03):vec3(.30,.075,.03); c=mix(c,fall,green*.88*turn(r3,uSe.z));
   if(side>.5){ float dep=(vI.y-vW.y)/s; float drip=step(dep,.55+r2*1.5); vec3 soil=mix(vec3(.17,.085,.045),vec3(.26,.15,.08),r); c=mix(c*.9,mix(soil,c,drip),vI.z*.9); }
+  c=mix(c,c*vec3(1.1,.55,.9),green*uSe.w); float cap=max(smoothstep(.36,.6,vS.y+(r3-.5)*.2)*(1.-side),side*smoothstep(.5,.72,vS.y+(r3-.5)*.3)*.92); c=mix(c,vec3(.77,.83,.94),cap*(1.-white)*turn(r3,uSe.w)*step(-.1,vW.y));
   c*=1.+(r-.5)*mix(.12,.42,near); c=mix(c,c*vec3(1.08,1.,.9),(r2-.5)*near);
   vec3 a=abs(f-.5); a=mix(a,vec3(0.),step(.5,abs(vF))); float e=max(a.x,max(a.y,a.z)); c*=1.-.3*smoothstep(.38,.5,e)*near;
   vec3 N=normalize(mix(vS,vF,.3)); float dif=max(dot(N,uSun),0.), wrap=max(dot(vS,uSun)*.5+.5,0.);
@@ -269,7 +283,7 @@ const float B=250.,H=250.;
 float dens(vec3 p,bool fine){ float y=(p.y-B)/H; if(y<0.||y>1.) return 0.; p.x-=uCloudT*7.; p.z-=uCloudT*1.2;
   float cov=texture(uN3,vec3(p.xz/3100.+vec2(.13,.41),.2)).r; float a=texture(uN3,p/vec3(980.,760.,980.)).r, b=texture(uN3,p/330.+.3).r;
   float s=a*.62+b*.3+(cov-.5)*.75; if(fine) s+=(texture(uN3,p/118.+vec3(0.,uCloudT*.004,0.)).r-.5)*.2+(texture(uN3,p/47.).r-.5)*.08;
-  float shape=smoothstep(0.,.12,y)*(1.-smoothstep(.25,1.,y)*.55); return smoothstep(.0,.16,s*shape-.525); }
+  float shape=smoothstep(0.,.12,y)*(1.-smoothstep(.25,1.,y)*.55); return smoothstep(.0,.16,s*shape-.525+uCov); }
 void main(){ vec3 d=normalize(vD); o=vec4(0.); if(d.y<.012) return;
   float t0=max((B-uCam.y)/d.y,0.),t1=(B+H-uCam.y)/d.y; if(t0>5200.) return; t1=min(t1,t0+1500.);
   const int N=STEPS; float st=(t1-t0)/float(N); float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -282,40 +296,54 @@ void main(){ vec3 d=normalize(vD); o=vec4(0.); if(d.y<.012) return;
 const waterMat = () => mat(`out vec3 vW; out vec4 vP; void main(){ vW=(modelMatrix*vec4(position,1.)).xyz; vP=projectionMatrix*viewMatrix*vec4(vW,1.); gl_Position=vP; }`, `
 in vec3 vW; in vec4 vP;  uniform sampler2D uRef;
 float w(vec2 p){ return texture(uN3,vec3(p*vec2(.035,.075)+uWT*vec2(-.018,.006),uT*.02)).r+.5*texture(uN3,vec3(p*vec2(.12,.23)-uWT*vec2(.035,.01),uT*.035)).r; }
-void main(){ vec2 p=vW.xz; float d=distance(vW,uCam),e=.35; float a=w(p),gx=w(p+vec2(e,0.))-a,gz=w(p+vec2(0.,e))-a; float amp=.35+uW*.8;
+void main(){ vec2 p=vW.xz; float d=distance(vW,uCam),e=.35; float a=w(p),gx=w(p+vec2(e,0.))-a,gz=w(p+vec2(0.,e))-a; float ice=uSe.w; float amp=(.35+uW*.8)*(1.-ice*.93);
   vec3 N=normalize(vec3(-gx*amp,1.,-gz*amp)); vec3 V=normalize(uCam-vW);
   vec2 uv=vP.xy/vP.w*.5+.5; uv+=vec2(N.x*.05,N.z*.32)*min(1.,40./d+.25); vec3 r=texture(uRef,clamp(uv,.002,.998)).rgb;
   float F=.05+.95*pow(1.-max(dot(normalize(mix(vec3(0,1,0),N,.5)),V),0.),4.); vec3 deep=vec3(.02,.05,.075)*(uAmb*1.3+uSunC*.25);
   vec3 c=mix(deep,r*vec3(.74,.8,.88),clamp(F,.0,.84)); 
   vec3 h=normalize(V+uSun); float sp=pow(max(dot(normalize(vec3(-gx*amp*3.,1.,-gz*amp*3.)),h),0.),420.); c+=uSunC*sp*1.6;
+  if(ice>.001){ vec2 id=floor(p); float r=h13(vec3(id,3.)), m=texture(uN3,vec3(p*.021,.15)).r; vec2 f=abs(fract(p)-.5); float near=1.-smoothstep(.15,.6,length(fwidth(p)));
+    vec3 lit=uSunC*(max(uSun.y,0.)*.9+.08)*cloudShade(vW)*smoothstep(-.03,.06,uMoonlit>.5?1.:uElev)+uAmb; float crack=1.-smoothstep(.004,.022,abs(texture(uN3,vec3(p*.045,.55)).r-.5));
+    vec3 k=mix(vec3(.17,.34,.46),vec3(.33,.52,.63),m)*(.88+.24*r)*lit; k=k*.62+c*.5; k+=crack*.16*lit; k=mix(k,vec3(.77,.83,.94)*lit*.95,step(.6,m+r*.12)); k*=1.-.13*smoothstep(.42,.5,max(f.x,f.y))*near;
+    c=mix(c,k,turn(r,ice)); }
   o=vec4(fog(c,vW),1.); }`, { u: { uRef: { value: null } } });
 
 const LIT = `vec3 leaf(vec3 c,vec3 N,vec3 w,float tr){ vec3 V=normalize(uCam-w); float d=dot(N,uSun); float back=pow(max(dot(-V,uSun),0.),3.);
   float vis=smoothstep(-.03,.06,uElev); if(uMoonlit>.5) vis=1.; vec3 l=uSunC*(max(d,0.)*.62+tr*(.3+.6*back))*cloudShade(w)*vis+uAmb*(.8+.25*N.y); return fog(c*l,w); }`;
 const grassMat = () => mat(VWIND + `
 in vec4 iP; in vec2 iR; out vec3 vC,vW,vN; out float vH;
-void main(){ vec3 l=position; float H=iP.w; l.x*=.022+iR.y*.022; l.y*=H; float c=cos(iR.x),s=sin(iR.x); l.xz=mat2(c,s,-s,c)*l.xz; l.xz+=vec2(c,s)*l.y*l.y*.25;
+void main(){ vec3 l=position; float H=iP.w*dot(uSe,vec4(1.,1.15,.95,.42)); l.x*=.022+iR.y*.022; l.y*=H; float c=cos(iR.x),s=sin(iR.x); l.xz=mat2(c,s,-s,c)*l.xz; l.xz+=vec2(c,s)*l.y*l.y*.25;
   vec3 b=bend(l,1.25,windAt(iP.xz)); vW=iP.xyz+b; vH=position.y; vN=normalize(vec3(s*.6,.9,c*.6)); float r=iR.y; float n=texture(uN3,vec3(iP.xz*.03,.6)).r;
-  vC=mix(vec3(.03,.105,.012),mix(vec3(.055,.165,.018),vec3(.16,.28,.038),clamp(r*.7+(n-.4)*1.2,0.,1.)),.12+vH*.9); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
+  vC=mix(vec3(.03,.105,.012),mix(vec3(.055,.165,.018),vec3(.16,.28,.038),clamp(r*.7+(n-.4)*1.2,0.,1.)),.12+vH*.9);
+  float q=fract(r*7.3+iR.x); vC=mix(vC,mix(vec3(.05,.12,.015),mix(vec3(.07,.20,.025),vec3(.28,.30,.07),smoothstep(.45,.9,n+q*.2)),vH),turn(q,uSe.y)*.8);
+  vC=mix(vC,mix(vec3(.12,.07,.015),mix(vec3(.40,.27,.05),vec3(.42,.14,.03),smoothstep(.35,.7,n+q*.25)),vH),turn(q,uSe.z)*.92); vC=mix(vC,mix(vec3(.24,.25,.26),q<.3?vec3(.42,.33,.19):vec3(.70,.77,.88),vH),turn(q,uSe.w)); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
 in vec3 vC,vW,vN; in float vH;  void main(){ o=vec4(leaf(vC,normalize(vN),vW,.35+vH*.6)*(.45+.55*vH),1.); }`);
 const flowerMat = () => mat(VWIND + `
 in float aPart; in vec4 iP,iC; in vec2 iR; out vec3 vC,vW,vN; out float vT;
-void main(){ vec3 l=position; float H=iR.y; float stem=step(aPart,.5); vec3 n=normal; float c=cos(iR.x),s=sin(iR.x);
-  if(stem>.5){ l.y*=H; } else { l=l*iP.w; } l.xz=mat2(c,s,-s,c)*l.xz; n.xz=mat2(c,s,-s,c)*n.xz;
+void main(){ vec3 l=position; float k0=fract(iC.a*57.3), bloom=smoothstep(k0*.85-.02,k0*.85+.13,dot(uSe,vec4(1.,.86,.5,0.))); float H=iR.y*bloom; float stem=step(aPart,.5); vec3 n=normal; float c=cos(iR.x),s=sin(iR.x);
+  if(stem>.5){ l.y*=H; } else { l=l*iP.w*bloom; } l.xz=mat2(c,s,-s,c)*l.xz; n.xz=mat2(c,s,-s,c)*n.xz;
   vec2 w=windAt(iP.xz); vec3 b; if(stem>.5) b=bend(l,.8,w); else { b=bend(vec3(0.,H,0.),.8,w); float t=clamp(length(w)*.55,0.,.9); vec2 k=w/(length(w)+.001); float al=dot(l.xz,k); l+=vec3(k.x*l.y*t,-al*t,k.y*l.y*t); b+=l; }
   vW=iP.xyz+b; vN=n; float r=h11(aPart*13.7+iC.a*91.);
-  vC=stem>.5?vec3(.05,.17,.02)*(.5+position.y):aPart<1.5?iC.rgb*(.8+.4*r):aPart<2.5?vec3(.95,.55,.04):iC.rgb*.6; vT=stem>.5?.3:.75; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
+  float k1=fract(iC.a*131.7); vec3 pet=mix(iC.rgb,k1<.38?vec3(.80,.045,.02):k1<.66?vec3(1.,.55,.02):k1<.82?vec3(.12,.19,.80):iC.rgb,turn(k0,uSe.y));
+  pet=mix(pet,k1<.35?vec3(.75,.17,.02):k1<.6?vec3(.85,.42,.03):k1<.8?vec3(.38,.03,.06):vec3(.36,.12,.42),turn(k0,uSe.z));
+  vC=stem>.5?vec3(.05,.17,.02)*(.5+position.y):aPart<1.5?pet*(.8+.4*r):aPart<2.5?vec3(.95,.55,.04):pet*.6; vT=stem>.5?.3:.75; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
 in vec3 vC,vW,vN; in float vT;  void main(){ o=vec4(leaf(vC,normalize(vN),vW,vT),1.); }`);
 const petalMat = () => mat(`
-in vec4 iP; in vec4 iC; out vec3 vC,vW,vN; void main(){ float k=iP.w,a=uWT*(2.+h11(k)*3.)+k*7.,b=uWT*(1.4+h11(k+3.)*2.)+k*3.; vec3 l=position*iC.a; vec3 n=normal;
-  float c=cos(a),s=sin(a); l.xy=mat2(c,s,-s,c)*l.xy; n.xy=mat2(c,s,-s,c)*n.xy; c=cos(b);s=sin(b); l.yz=mat2(c,s,-s,c)*l.yz; n.yz=mat2(c,s,-s,c)*n.yz; vW=iP.xyz+l; vN=n; vC=iC.rgb; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
+in vec4 iP; in vec4 iC; out vec3 vC,vW,vN; void main(){ float k=iP.w,a=uWT*(2.+h11(k)*3.)+k*7.,b=uWT*(1.4+h11(k+3.)*2.)+k*3.; float kk=h11(k+5.); vec3 l=position*iC.a*dot(uSe,vec4(1.,.7,1.45,0.)); vec3 n=normal;
+  float c=cos(a),s=sin(a); l.xy=mat2(c,s,-s,c)*l.xy; n.xy=mat2(c,s,-s,c)*n.xy; c=cos(b);s=sin(b); l.yz=mat2(c,s,-s,c)*l.yz; n.yz=mat2(c,s,-s,c)*n.yz; vW=iP.xyz+l; vN=n; vC=mix(iC.rgb,kk<.35?vec3(.75,.16,.02):kk<.7?vec3(.85,.42,.03):vec3(.40,.05,.03),uSe.z); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
 in vec3 vC,vW,vN;  void main(){ o=vec4(leaf(vC,normalize(vN),vW,.8),1.); }`);
 const flyerMat = () => mat(`
 in vec4 iP,iC; in vec3 iQ; in float aWing; out vec3 vC,vW,vN; void main(){ vec3 l=position; float f=sin(uT*iQ.z+iC.a*40.); f=iQ.z<9.?f*.65*smoothstep(-.6,.4,sin(uT*.35+iC.a*9.)):f*1.15+.25; float x=abs(l.x);
   if(aWing>.5){ l.x=sign(l.x)*x*cos(f); l.y+=x*sin(f); } l*=iP.w; float c=cos(iQ.x),s=sin(iQ.x); l.xz=mat2(c,s,-s,c)*l.xz; vW=iP.xyz+l; vN=vec3(0.,1.,0.); vC=aWing>.5?iC.rgb*(x>.62?.35:1.):vec3(.03); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
 in vec3 vC,vW,vN;  void main(){ o=vec4(leaf(vC,vN,vW,.6),1.); }`);
+const snowMat = () => mat(`
+in vec4 iP; out vec3 vC,vW,vN; void main(){ float k=iP.w; vec3 B=vec3(46.,26.,46.), c=uCam+vec3(0.,3.,-19.);
+  vec3 p=iP.xyz*B+vec3(uWT*2.6*(.7+k*.6)+sin(uT*.8+k*40.)*.5,-uT*(1.3+k*1.1),uWT*.9+cos(uT*.6+k*70.)*.5); p=c+mod(p-c,B)-B*.5;
+  float a=uT*(1.+k*2.)+k*30.,s=sin(a),q=cos(a); vec3 l=position*(.035+.05*fract(k*17.))*step(k,uSe.w)*smoothstep(1.2,3.,distance(p,uCam)); l.xy=mat2(q,s,-s,q)*l.xy; l.yz=mat2(q,s,-s,q)*l.yz;
+  vW=p+l; vN=vec3(0.,1.,0.); vC=vec3(.95,.97,1.); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, LIT + `
+in vec3 vC,vW,vN;  void main(){ o=vec4(leaf(vC,vN,vW,.5),1.); }`);
 const fireMat = () => mat(`
-in vec4 iP; out float vA; uniform float uPx; void main(){ float k=iP.w; vec3 p=iP.xyz+vec3(sin(uT*.31+k*9.)*1.6,sin(uT*.5+k*5.)*.5,cos(uT*.27+k*7.)*1.6); vA=pow(max(sin(uT*(.7+h11(k)*.9)+k*30.),0.),3.)*uNight; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=clamp(uPx*.16/gl_Position.w,1.5,40.); if(vA<.01) gl_Position=vec4(9.); }`, `
+in vec4 iP; out float vA; uniform float uPx; void main(){ float k=iP.w; vec3 p=iP.xyz+vec3(sin(uT*.31+k*9.)*1.6,sin(uT*.5+k*5.)*.5,cos(uT*.27+k*7.)*1.6); vA=pow(max(sin(uT*(.7+h11(k)*.9)+k*30.),0.),3.)*uNight*(1.-uSe.w)*(1.-uSe.z*.7); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); gl_PointSize=clamp(uPx*.16/gl_Position.w,1.5,40.); if(vA<.01) gl_Position=vec4(9.); }`, `
 in float vA;  void main(){ vec2 q=abs(gl_PointCoord-.5); float b=step(max(q.x,q.y),.17); float g=smoothstep(.5,0.,length(q)); o=vec4(vec3(1.3,1.5,.35)*vA*(b*3.+g*g*.8),1.); }`, { u: { uPx: { value: 800 } }, p: { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false } });
 
 /* ───────────── voxel flowers ───────────── */
@@ -393,7 +421,15 @@ const KEYS = [ // sun elevation (rad), zenith, horizon, sunlight, ambient, haze,
   [.42, '#2d62ad', '#a6c4e2', [2.75, 2.1, 1.42], [.27, .38, .62], '#7d9fcb', .74],
   [1.1, '#2a66bd', '#a4c9ee', [2.9, 2.55, 2.05], [.32, .44, .66], '#86a9d3', .74],
 ].map(k => k.map((v, i) => typeof v === 'string' ? C(v) : v));
-let hour = +(Q.get('t') || 9);
+let hour = +(Q.get('t') || 9), season = clamp(+(Q.get('s') || 0) | 0, 0, 3);
+function setSeason(i) { season = i; for (let k = 0; k < 4; k++) $('s' + k).setAttribute('aria-pressed', k === i); }
+function turnSeason(dt) {                                 // ease the four weights towards the chosen season
+  const s = U.uSe.value; if (s.getComponent(season) === 1) return; let sum = 0;
+  for (let k = 0; k < 4; k++) { const v = s.getComponent(k), n = k === season ? Math.min(1, v + dt / 3.5) : 0; if (k === season) s.setComponent(k, n), sum = (1 - n) / Math.max(1 - v, 1e-6); }
+  for (let k = 0; k < 4; k++) if (k !== season) s.setComponent(k, s.getComponent(k) * sum);
+  setSky();
+}
+for (let k = 0; k < 4; k++) $('s' + k).onclick = () => setSeason(k);
 function setSky() {
   const day = (hour - 5.8) / 12.9, el = day > 0 && day < 1 ? Math.sin(day * Math.PI) * .98 : -Math.sin(Math.min(1, (day <= 0 ? -day * 12.9 : (day - 1) * 12.9) / 4 * 1.57 / 1.2) * 1.57) * .5;
   let i = 0; while (i < KEYS.length - 2 && el > KEYS[i + 1][0]) i++;
@@ -405,12 +441,18 @@ function setSky() {
   const fade = ss(0, .05, Math.abs(el + .1));
   U.uTop.value.fromArray(m(1)); U.uHor.value.fromArray(m(2)); U.uSunC.value.fromArray(m(3)).multiplyScalar(moon ? 1.7 * fade : el < 0 ? fade : 1); U.uAmb.value.fromArray(m(4)); U.uFogC.value.fromArray(m(5));
   M.final.uniforms.uEx.value = mix(a[6], b[6], t);
+  { // each season has its own light
+    const s = U.uSe.value, mul = (u, a, k) => { u.value.x *= mix(1, a[0], k); u.value.y *= mix(1, a[1], k); u.value.z *= mix(1, a[2], k); };
+    mul(U.uSunC, [1.08, 1.02, .9], s.y); mul(U.uSunC, [1.08, .93, .74], s.z); mul(U.uHor, [1.12, .97, .82], s.z); mul(U.uFogC, [1.15, .97, .8], s.z);
+    mul(U.uSunC, [.74, .78, .88], s.w); U.uTop.value.lerp(U.uHor.value, s.w * .5); U.uFogC.value.lerp(U.uHor.value, s.w * .6);
+    U.uCov.value = s.w * .075 + s.z * .02 - s.y * .055; M.final.uniforms.uEx.value *= 1 - s.w * .24;
+  }
   const hh = Math.floor(hour) % 24, mm = Math.floor(hour % 1 * 60 + 1e-3); $('timeOut').textContent = hh + ':' + String(mm).padStart(2, '0'); $('time').value = hour;
 }
 
 /* ───────────── build everything, with progress ───────────── */
 const step = async (pc, msg) => { $('bar').firstChild.style.width = pc + '%'; $('msg').textContent = msg; await new Promise(r => setTimeout(r, 20)); };
-let petals, pet, flutter, flock, wind = calm ? .3 : .8;
+let petals, pet, snow, flutter, flock, wind = calm ? .3 : .8;
 async function build() {
   await step(8, 'Shaping the valley');
   for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) GH[j * GX + i] = height(GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS);
@@ -450,6 +492,7 @@ async function build() {
     for (let i = 0; i < n; i++) { const z = 5 - Math.pow(rnd(), 1.4) * 50, x = (rnd() * 2 - 1) * (8 + (8 - z)); p.set([x, 3 + rnd() * rnd() * 9, z, i + 1], i * 4); c.set([...PAL[rnd() * PAL.length | 0], .085 + rnd() * .08], i * 4); }
     const g = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, .18, .8)); petals = add(inst(g, [['iP', p, 4, 1], ['iC', c, 4]]), petalMat());
   }
+  { const n = small ? 2200 : 5000, p = new Float32Array(n * 4).map(rnd); snow = add(inst(new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, 1, 1)), [['iP', p, 4]]), snowMat()); }
   const flyer = (n, f) => { // blocky wings, shared by butterflies and birds
     const g = new THREE.InstancedBufferGeometry(), pos = [], w = [], ix = [], q = (x0, x1, z0, z1, k) => { const o = pos.length / 3; pos.push(x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z1); w.push(k, k, k, k); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); };
     q(-.06, .06, -.5, .5, 0); for (const s of [1, -1]) { q(.05 * s, .6 * s, -.45, .1, 1); q(.62 * s, .95 * s, -.5, -.1, 1); q(.05 * s, .55 * s, .1, .5, 1); }
@@ -520,7 +563,7 @@ toggle('sound', on => {
     const tone = (t, f0, f1, d, v) => { const o = A.createOscillator(), e = A.createGain(), pan = A.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - .8; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + d * .3); e.gain.linearRampToValueAtTime(0, t + d); o.connect(e).connect(pan).connect(out); o.start(t); o.stop(t + d + .02); };
     audio = { A, out, on: false, next: 0, puff() { g.gain.setTargetAtTime(.9, A.currentTime, .08); g.gain.setTargetAtTime(.25 * wind, A.currentTime + .5, .6); },
       tick(t) { if (!this.on || t < this.next) return; const n = A.currentTime + .05; this.next = t + .5 + Math.random() * 2; g.gain.setTargetAtTime((.1 + .3 * wind) * (.6 + Math.random() * .6), n, .9); f.frequency.setTargetAtTime(260 + wind * 260 + Math.random() * 180, n, 1);
-        if (U.uNight.value > .4) for (let i = 0; i < 5; i++) tone(n + i * .07, 4300, 4250, .045, .012); else if (Math.random() < .6) { const f0 = 2200 + Math.random() * 2200, k = 2 + Math.random() * 5 | 0; for (let i = 0; i < k; i++) tone(n + i * .13, f0 * (1 + Math.random() * .25), f0 * (.8 + Math.random() * .5), .09, .022); } } };
+        if (season === 3) return; if (U.uNight.value > .4) for (let i = 0; i < 5; i++) tone(n + i * .07, 4300, 4250, .045, .012); else if (Math.random() < .6) { const f0 = 2200 + Math.random() * 2200, k = 2 + Math.random() * 5 | 0; for (let i = 0; i < k; i++) tone(n + i * .13, f0 * (1 + Math.random() * .25), f0 * (.8 + Math.random() * .5), .09, .022); } } };
   }
   audio.on = on; audio.A.resume(); audio.out.gain.setTargetAtTime(on ? 1 : 0, audio.A.currentTime, .25);
 });
@@ -538,7 +581,7 @@ function live(dt, t) {
   }
   petals.geometry.attributes.iP.needsUpdate = true;
   for (let i = 0; i < flutter.n; i++) { const s = i * 2.4, a = t * (.22 + i * .013) + s, x = Math.sin(a) * (2.5 + i * .5) + Math.sin(a * 2.7) * 1.2 + (i - 4) * 1.1, z = 1 - i * 1.3 + Math.cos(a * 1.3) * 2.5, o = i * 4, ox = flutter.p[o], oz = flutter.p[o + 2]; flutter.p[o] = x; flutter.p[o + 1] = height(x, z) + 1.25 + Math.sin(a * 3.1) * .35 + Math.sin(t * 7 + s) * .06; flutter.p[o + 2] = z; if (dt > 0) flutter.r[i * 3] = Math.atan2(-(x - ox), -(z - oz)) * -1; }
-  flutter.g.attributes.iP.needsUpdate = flutter.g.attributes.iQ.needsUpdate = true; flutter.m.visible = U.uNight.value < .3;
+  flutter.g.attributes.iP.needsUpdate = flutter.g.attributes.iQ.needsUpdate = true; flutter.m.visible = U.uNight.value < .3 && U.uSe.value.w < .3 && U.uSe.value.z < .7; snow.visible = U.uSe.value.w > .001; petals.visible = U.uSe.value.w < .99;
   const fx = (t * 7 + 130) % 520 - 260;
   for (let i = 0; i < flock.n; i++) { const r = Math.ceil(i / 2), s = i % 2 ? 1 : -1, o = i * 4; flock.p[o] = fx - r * 4.2 + Math.sin(t * .4 + i) * .8; flock.p[o + 1] = 74 + Math.sin(t * .16) * 6 + Math.sin(t * .7 + i * 1.3) * .8 + r * s * 1.1; flock.p[o + 2] = -225 + r * s * 3.4; flock.r[i * 3] = Math.PI / 2; }
   flock.g.attributes.iP.needsUpdate = flock.g.attributes.iQ.needsUpdate = true; flock.m.visible = U.uNight.value < .5;
@@ -567,14 +610,14 @@ function tick(now) {
 }
 function frame(dt, mv) {
   T += mv; U.uT.value = T; U.uW.value += (wind - U.uW.value) * Math.min(1, dt * 2.5); U.uWT.value += mv * (.45 + U.uW.value * .85); U.uCloudT.value += mv * (.35 + U.uW.value * .9);
-  if (cycle && mv) { hour = (hour + mv * .3) % 24; setSky(); } if (flying) flyT += mv / 70;
+  turnSeason(dt); if (cycle && mv) { hour += mv * .3; if (hour >= 24) { hour -= 24; setSeason((season + 1) % 4); } setSky(); } if (flying) flyT += mv / 70;
   const g = U.uGust.value; g.z += mv; if (g.z > 6) g.w = 0;
   moveCam(dt, T);
   const h = mouse.on && !ptrs.size && !paused ? meadowHit(mouse.x, mouse.y) : null, pt = U.uPtr.value; if (h) { const k = Math.min(1, dt * 7); pt.x += (h[0] - pt.x) * k; pt.y += (h[1] - pt.y) * k; } pt.z += ((h ? .75 : 0) - pt.z) * Math.min(1, dt * 3);
   live(mv, T); if (audio) audio.tick(T); draw(T);
 }
 (async () => {
-  resize(); setSky(); await build(); cloudM = cloudMat(); resize(); await step(98, 'Opening the sky');
+  resize(); setSeason(season); U.uSe.value.set(0, 0, 0, 0).setComponent(season, 1); setSky(); await build(); cloudM = cloudMat(); resize(); await step(98, 'Opening the sky');
   for (let i = 0; i < 40; i++) { U.uWT.value += .05; live(.05, i * .05); } T = 2;
   if (Q.has('still')) { // one deterministic frame for screenshots
     view.x = view.tx = +(Q.get('x') || 0); view.y = view.ty = +(Q.get('y') || 0); view.z = view.tz = +(Q.get('z') || 0); if (Q.has('f')) { flying = true; flyK = 1; flyT = +Q.get('f'); } T = +(Q.get('T') || 4); U.uCloudT.value = T; paused = true; frame(.016, 0); window.ready = 1; $('load').remove(); return;

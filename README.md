@@ -1,1 +1,25 @@
-# Art
+# Voxel alpine meadow
+
+A 3D voxel valley drawn entirely by code: no images, models or sound files. Open `index.html` in a browser with WebGL 2 (three.js loads from a CDN, so you need to be online).
+
+## Controls
+
+| Action | How |
+| --- | --- |
+| Look around | Drag, or arrow keys |
+| Move forward or back | Scroll, pinch, or `+` / `-` |
+| Gust of wind with petals | Click the meadow |
+| Sunrise to night | Time slider, or Day cycle |
+| Drone flight over the lake | Fly |
+| Wind, birds and crickets | Sound |
+
+## How it works
+
+- **Terrain**: one height function, built from cubes at four sizes (0.25 to 2 units). Blocks no camera position can see are never built.
+- **Shadows**: each block stores how high the horizon is towards sunrise and sunset, so shadows follow the sun at almost no cost.
+- **Clouds**: ray-marched through a tiling 3D noise texture made at load time.
+- **Lake**: the landscape is drawn a second time upside down and rippled.
+- **Flowers and grass**: instanced, and bent in the vertex shader by one shared wind field.
+- **Lens**: depth of field, bloom, sun rays and tone mapping as post passes.
+
+For a repeatable still frame, add `?still=1&t=17.5` (`t` is the hour; `x`, `y`, `z` move the camera; `f` from 0 to 1 is a point on the flight).

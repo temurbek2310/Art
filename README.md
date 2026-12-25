@@ -14,6 +14,7 @@ A 3D voxel valley drawn entirely by code: no images, models or sound files. Open
 | Drone flight over the lake | Fly |
 | Wind, birds, crickets and footsteps | Sound |
 | Walk in first person | Walk. WASD moves, Shift runs, Space jumps, mouse looks, click sends a gust, 1 to 4 change season, Esc stops. On a phone: left thumb walks, right thumb looks |
+| Wind strength, Day cycle, Quality, Hide | More settings (the sliders icon) |
 | Sharpness | Quality. Auto uses your screen's own pixels and eases down only if frames are slow; High never eases down; Max renders extra pixels |
 
 ## How it works

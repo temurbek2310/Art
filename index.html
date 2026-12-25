@@ -754,12 +754,12 @@ function makeAir(A) {                                     // the wind: one soft 
   out.connect(limit); out.connect(echo).connect(wet).connect(limit); limit.connect(master).connect(A.destination);
   const src = node('BufferSource', {}); src.buffer = buf; src.loop = true;
   const layer = (...f) => { let n = src; for (const [type, frequency, Q] of f) n = n.connect(node('BiquadFilter', { type, frequency, Q })); const g = node('Gain', { gain: 0 }); n.connect(g).connect(out); return { f: n, g: g.gain }; };
-  const body = layer(['highpass', 110, .5], ['lowpass', 380, .3]), air = layer(['bandpass', 900, .45]), grass = layer(['highpass', 2400, .4], ['lowpass', 6500, .3]), hum = layer(['bandpass', 294, 16]), hum2 = layer(['bandpass', 440, 20]);
+  const body = layer(['highpass', 110, .5], ['lowpass', 380, .3]), air = layer(['bandpass', 900, .45]), grass = layer(['highpass', 2400, .4], ['lowpass', 4200, .3]), hum = layer(['bandpass', 294, 16]), hum2 = layer(['bandpass', 440, 20]);
   src.start();
   return { out, master, buf, set(w, g, se, t, k = .5) {   // w: wind slider 0..2, g: the gust passing the camera 0..1
-    const v = w * (.3 + .7 * g), go = (p, x) => p.setTargetAtTime(x, t, k);
-    go(body.g, .05 + .30 * v); go(body.f.frequency, 300 + 240 * v); go(air.g, .02 + .20 * v * g); go(air.f.frequency, 720 + 520 * v);
-    go(grass.g, (.012 + .17 * v * g) * (1 - se.w * .75 + se.z * .4)); go(hum.g, (.10 + .55 * v) * (1 + se.w * .9)); go(hum.f.frequency, 278 + 38 * g); go(hum2.g, .30 * v * g * (1 + se.w)); go(hum2.f.frequency, 415 + 60 * g);
+    const v = Math.pow(w, .8) * (.42 + .42 * g), go = (p, x) => p.setTargetAtTime(x, t, k);
+    go(body.g, .04 + .20 * v); go(body.f.frequency, 260 + 130 * v); go(air.g, .01 + .075 * v * g); go(air.f.frequency, 560 + 260 * v);
+    go(grass.g, (.004 + .045 * v * g) * (1 - se.w * .75 + se.z * .4)); go(hum.g, (.05 + .22 * v) * (1 + se.w * .7)); go(hum.f.frequency, 278 + 38 * g); go(hum2.g, .10 * v * g * (1 + se.w)); go(hum2.f.frequency, 415 + 60 * g);
   } };
 }
 let audio = null;
@@ -773,13 +773,13 @@ toggle('sound', on => {
         const t = A.currentTime; if (!this.on) return;
         if (t >= this.air) { // follow the same gusts that bend the grass around the camera
           this.air = t + .12; const x = cam.position.x, z = cam.position.z, q = U.uWT.value, a = Math.sin(x * .16 - q * 1.7 + z * .09) * .5 + .5, b = Math.sin(x * .05 - q * .8 + z * .045 + Math.sin(z * .1) * 1.2) * .5 + .5;
-          this.swell *= .9; W.set(Math.min(2.2, U.uW.value + this.swell * .7), Math.min(1, .55 * b * b + .35 * a * b + .1 + this.swell * .7), U.uSe.value, t, this.swell > .5 ? .12 : .45);
+          this.swell *= .93; W.set(Math.min(2.2, U.uW.value + this.swell * .4), Math.min(1, .55 * b * b + .35 * a * b + .1 + this.swell * .7), U.uSe.value, t, this.swell > .5 ? .3 : .9);
         }
         if (t < this.next) return; const n = t + .05; this.next = t + .9 + Math.random() * 2.8;
         if (season === 3) return; if (U.uNight.value > .4) for (let i = 0; i < 5; i++) tone(n + i * .07, 4300, 4250, .045, .008); else if (Math.random() < .6) { const f0 = 2200 + Math.random() * 1800, k = 2 + Math.random() * 4 | 0; for (let i = 0; i < k; i++) tone(n + i * .13, f0 * (1 + Math.random() * .25), f0 * (.8 + Math.random() * .5), .09, .016); }
       } };
   }
-  audio.on = on; audio.A.resume(); audio.W.master.gain.setTargetAtTime(on ? 1.35 : 0, audio.A.currentTime, on ? .7 : .2);
+  audio.on = on; audio.A.resume(); audio.W.master.gain.setTargetAtTime(on ? 1.35 : 0, audio.A.currentTime, on ? 1.2 : .3);
 });
 
 /* ───────────── the living things ───────────── */

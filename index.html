@@ -19,45 +19,63 @@ canvas:active{cursor:grabbing}
 #load p{margin:0;max-width:34em}
 #bar{width:220px;height:12px;background:#4a6d97}
 #bar i{display:block;height:100%;width:4%;background:#fff}
-:root{--panel:#14271df2;--soft:#ffffff14;--softer:#ffffff26;--ink:#f6f4ea;--accent:#ffd23e;--dark:#17240f}
+:root{--ink:#fff;--accent:#ffd23e;--dark:#14231b;--fill:#ffffff24;--fill2:#ffffff3d}
 svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-button{font:inherit;color:var(--ink);background:var(--soft);border:0;border-radius:14px;height:48px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,transform .1s}
-button:hover{background:var(--softer)}
-button:active{transform:scale(.96)}
-button[aria-pressed=true]{background:var(--accent);color:var(--dark)}
-.icon{width:48px;padding:0;flex:none}
+/* frosted glass: the scene shows through, darkened enough that white text reads over snow */
+.glass{color:var(--ink);background:linear-gradient(160deg,#28465a5c,#0e1f2c85);border:1px solid #ffffff52;box-shadow:inset 0 1px 0 #ffffff70,inset 0 -10px 24px #ffffff12,0 12px 36px #04101a59;-webkit-backdrop-filter:blur(20px) saturate(1.7) brightness(.74);backdrop-filter:blur(20px) saturate(1.7) brightness(.74)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:#1b3442f0}}
+button{font:inherit;color:inherit;background:var(--fill);border:0;border-radius:23px;height:46px;padding:0 17px 0 13px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,transform .12s}
+button:hover{background:var(--fill2)}
+button:active{transform:scale(.94)}
+button[aria-pressed=true]{background:#fff;color:var(--dark)}
+.icon{width:46px;padding:0;flex:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#ui{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom,0px));margin:auto;width:fit-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:10px 16px;background:var(--panel);color:var(--ink);padding:10px;border-radius:24px;box-shadow:0 8px 28px #06140c59}
-.seg{display:flex;gap:2px;background:#0000003d;border-radius:14px;padding:3px}
-.seg button{height:42px;background:none;border-radius:11px;padding:0 13px 0 10px}
-.seg button:hover{background:var(--soft)}
-.seg button[aria-pressed=true]{background:var(--c,var(--accent));color:var(--dark)}
-#timeRow{display:flex;align-items:center;gap:10px;height:48px;width:250px}
-#timeOut{font-size:18px;font-weight:800;min-width:2.8em;text-align:end;font-variant-numeric:tabular-nums}
-#btns{display:flex;gap:8px}
-#sound:not([aria-pressed=true]) .on,#sound[aria-pressed=true] .mute,#pause .play,#pause[aria-pressed=true] .bars{display:none}
-#pause[aria-pressed=true] .play{display:block}
-input[type=range]{appearance:none;-webkit-appearance:none;flex:1;width:100%;height:44px;background:none;margin:0;cursor:pointer;border-radius:12px}
-input::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--tr)}
-input::-moz-range-track{height:10px;border-radius:5px;background:var(--tr)}
-input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;background:#fff;border:0;border-radius:50%;box-shadow:0 1px 5px #0008}
-input::-moz-range-thumb{width:26px;height:26px;background:#fff;border:0;border-radius:50%;box-shadow:0 1px 5px #0008}
-#time{--tr:linear-gradient(90deg,#26345f,#f0a27a 25%,#8fc4f2 38%,#8fc4f2 64%,#ff9a55 77%,#6b4a86 86%,#1b2550)}
-#wind{--p:40%;--tr:linear-gradient(90deg,#9fd8c0 var(--p),#ffffff2e var(--p))}
-#more{position:absolute;right:0;bottom:calc(100% + 10px);width:min(330px,100%);background:var(--panel);border-radius:24px;padding:14px 18px 18px;box-shadow:0 8px 28px #06140c59;display:grid;gap:12px;max-height:calc(100vh - 164px);overflow-y:auto}
+#dock{position:fixed;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom,0px));margin:auto;width:fit-content;max-width:calc(100% - 24px)}
+#ui{display:flex;align-items:center;gap:10px 14px;padding:10px;border-radius:34px}
+#sliders{display:flex;gap:12px;align-items:center}
+#btns,#seasons{display:flex;gap:6px}
+#seasons button{padding:0;width:46px;gap:0;overflow:hidden;transition:width .35s cubic-bezier(.3,1.3,.5,1),background .2s,color .2s}
+#seasons span{width:0;opacity:0;transition:opacity .25s}
+#seasons button[aria-pressed=true]{background:var(--c);color:var(--dark);width:112px;gap:7px}
+#seasons button[aria-pressed=true] span{width:auto;opacity:1}
+#sound:not([aria-pressed=true]) .on,#sound[aria-pressed=true] .mute{display:none}
+/* sliders: a real range input lies invisibly on top of the drawing, so keys and screen readers work */
+.sl{position:relative;height:48px;border-radius:24px;--v:.4;touch-action:none}
+.sl .art{position:absolute;inset:0;border-radius:24px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff59,inset 0 2px 8px #0005;transition:box-shadow .2s}
+.sl:hover .art{box-shadow:inset 0 0 0 2px #ffffffa6,inset 0 2px 8px #0005}
+.sl svg.line{position:absolute;inset:0;width:100%;height:100%;stroke-width:2}
+.sl input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0 5px;opacity:0;cursor:grab}
+.sl input:active{cursor:grabbing}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:48px}
+.sl input::-moz-range-thumb{width:34px;height:48px;border:0}
+.sl:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+.orb{position:absolute;left:calc(22px + var(--v)*(100% - 44px));top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;pointer-events:none;transition:scale .25s cubic-bezier(.3,1.6,.5,1)}
+.sl:hover .orb{scale:1.12}.sl:active .orb{scale:1.28}
+.tip{position:absolute;left:calc(22px + var(--v)*(100% - 44px));bottom:calc(100% + 16px);translate:-50% 8px;padding:7px 14px;border-radius:16px;background:#fff;color:var(--dark);font-weight:800;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,translate .25s cubic-bezier(.3,1.5,.5,1)}
+.sl:active .tip,.sl:hover .tip,.sl:has(input:focus-visible) .tip{opacity:1;translate:-50% 0}
+#timeS{width:250px}
+#timeS .art{background:radial-gradient(circle at 5% 30%,#fff 0 1px,#fff0 1.6px),radial-gradient(circle at 11% 62%,#fffc 0 1px,#fff0 1.6px),radial-gradient(circle at 15% 22%,#fff 0 1px,#fff0 1.6px),radial-gradient(circle at 88% 26%,#fff 0 1px,#fff0 1.6px),radial-gradient(circle at 93% 58%,#fffc 0 1px,#fff0 1.6px),radial-gradient(circle at 97% 32%,#fff 0 1px,#fff0 1.6px),linear-gradient(90deg,#101d4a,#2d3b7c 18%,#f39a74 26%,#8cc6f5 36%,#4fa3ec 52%,#8cc6f5 66%,#ff9a55 76%,#7c4b93 83%,#1c2660 91%,#101d4a)}
+#timeS .orb{top:calc(50% - var(--y)*1px);background:radial-gradient(circle at 38% 34%,#fffbe0,#ffd94a 55%,#ffae2b);box-shadow:0 0 0 5px #ffe27a47,0 0 22px 5px #ffd95ca6}
+#timeS.night .orb{background:radial-gradient(circle at 34% 62%,#cfd8ee 0 3px,#fff0 4px),radial-gradient(circle at 63% 38%,#cfd8ee 0 4px,#fff0 5px),#f4f7ff;box-shadow:0 0 0 5px #c9d8ff2e,0 0 20px 4px #b9ccff80}
+#windS{width:170px}
+#windS .art{background:linear-gradient(90deg,#cdf5e64d,#3fc2b0b8)}
+#windS .orb{background:#fff;color:#1f9c86;box-shadow:0 2px 10px #0006;display:grid;place-items:center}
+#windS .orb svg{width:24px;height:24px;fill:currentColor;stroke:none}
+#more{position:absolute;right:0;bottom:calc(100% + 10px);width:min(320px,100%);border-radius:30px;padding:16px;display:grid;gap:14px;max-height:calc(100vh - 170px);overflow-y:auto}
 #more[hidden]{display:none}
-#more .head{display:flex;justify-content:space-between;align-items:center}
-#more output{color:#bfe6d3}
-#more .seg button{flex:1;padding:0}
-#day{width:100%;justify-content:space-between;background:none;color:var(--ink);padding:0;text-align:start;white-space:normal;border-radius:10px}
-#day small{display:block;font-size:14px;color:#c3d3c8}
-#day i{flex:none;width:50px;height:30px;border-radius:15px;background:#ffffff2e;padding:4px;transition:background .15s}
-#day i::before{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
-#day[aria-pressed=true] i{background:var(--accent)}#day[aria-pressed=true] i::before{transform:translateX(20px);background:var(--dark)}
+.head{display:block;margin:0 0 8px 4px}
+.seg{display:flex;gap:4px;background:#0000002e;border-radius:25px;padding:3px}
+.seg button{flex:1;padding:0;height:42px;background:none}
+.seg button[aria-pressed=true]{background:#fff}
+.sw{width:100%;justify-content:space-between;background:none!important;color:var(--ink)!important;padding:0 2px 0 4px;text-align:start;white-space:normal;height:auto;min-height:44px}
+.sw small{display:block;font-size:14px;opacity:.88}
+.sw i{flex:none;width:52px;height:30px;border-radius:15px;background:var(--fill2);padding:4px;transition:background .2s}
+.sw i::before{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.sw[aria-pressed=true] i{background:#35c08f}.sw[aria-pressed=true] i::before{transform:translateX(22px)}
 #hint{position:fixed;left:18px;top:16px;margin:0;transition:opacity .8s;text-shadow:0 1px 3px #0b1d3a,0 0 12px #0b1d3a99;max-width:calc(100% - 32px)}
-body.bare #ui,body.bare #hint{display:none}
+body.bare #dock,body.bare #hint{display:none}
 #hint.gone{opacity:0}
-#show,#leave{display:none;position:fixed;right:16px;bottom:16px;background:var(--panel)}
+#show,#leave{display:none;position:fixed;right:16px;bottom:16px}
 #leave{bottom:auto;top:14px}
 body.bare #show,body.walk #leave{display:flex}
 body.walk.bare #hint{display:block;max-width:calc(100% - 170px)}
@@ -67,39 +85,42 @@ body.walk.bare #hint{display:block;max-width:calc(100% - 170px)}
 body.lock #aim{display:block}
 #veil{position:fixed;inset:0;display:grid;place-content:center;background:#dfe9f5;color:#17301f;font-size:22px;opacity:0;pointer-events:none;transition:opacity .35s}
 #veil.on{opacity:1}
-@media(max-width:1040px){#ui{flex-wrap:wrap;width:min(660px,calc(100% - 24px));justify-content:space-between}#timeRow{flex:1 1 140px;width:auto}#seasons{order:1;width:100%}#seasons button{flex:1}}
-@media(max-width:560px){#ui{gap:8px;padding:8px;border-radius:22px}#timeRow{flex-basis:100%;height:44px;padding:0 8px}#btns{width:100%;order:2;gap:6px}#walk,#fly{flex:1}#seasons button{padding:0;gap:5px;font-size:15px}#seasons svg{width:18px;height:18px}#more{width:100%}}
-@media(max-width:374px){#seasons svg{display:none}}
+@media(max-width:1090px){#ui{flex-wrap:wrap;justify-content:space-between;border-radius:34px;width:min(620px,100%)}#dock{width:min(620px,calc(100% - 24px))}#sliders{width:100%}#timeS{flex:3;width:auto}#windS{flex:2;width:auto}}
+@media(max-width:600px){#ui{gap:10px 6px;padding:9px}#sliders{gap:8px}#btns,#seasons{flex:1;gap:4px}#ui button{flex:1;width:auto;padding:0}#seasons button[aria-pressed=true]{width:auto;gap:0}#ui button span{display:none}#btns{padding-left:6px;border-left:1px solid #ffffff40}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Animated 3D voxel valley with a flower meadow, a lake and snowy mountains. Arrow keys look around, plus and minus move forward and back."></canvas>
 <p id="hint">Drag to look around, scroll to move closer, click the meadow for a gust of wind</p>
-<div id="ui">
-  <div id="seasons" class="seg" role="group" aria-label="Season">
-    <button id="s0" aria-pressed="true" style="--c:#ffa9d6"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><path d="M12 9.4c-3-2-2.600-6 0-6s3 4 0 6zM14.500 11.200c1-3.500 4.900-4 5.700-1.500s-2.800 4.100-5.700 1.500zM13.600 14.100c3.600.2 5.200 3.800 3.100 5.300s-4.900-1.700-3.100-5.300zM10.400 14.100c1.800 3.600-1 6.800-3.100 5.300s-.5-5.100 3.100-5.300zM9.500 11.200c-2.900 2.600-6.500 1-5.700-1.500s4.700-2 5.700 1.500z"/></svg>Spring</button>
-    <button id="s1" aria-pressed="false" style="--c:#ffd23e"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg>Summer</button>
-    <button id="s2" aria-pressed="false" style="--c:#ffa052"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-9 5-14 15-14 0 10-5 14-11 14-1.500 0-3-.5-4-1.500M4 21c2-5 5-8 10-10"/></svg>Autumn</button>
-    <button id="s3" aria-pressed="false" style="--c:#b4e0ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M3.800 7.250l16.400 9.500M20.200 7.250l-16.400 9.500M9.500 4.500l2.500 2 2.500-2M9.500 19.500l2.500-2 2.500 2"/></svg>Winter</button>
+<div id="dock">
+<div id="ui" class="glass">
+  <div id="sliders">
+    <div class="sl" id="timeS"><div class="art"><svg class="line" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true"><path id="arc" stroke="#fff" stroke-opacity=".65" stroke-dasharray="1 6" vector-effect="non-scaling-stroke"/></svg></div><i class="orb"></i><output class="tip" id="timeOut" for="time">9:00</output><input id="time" type="range" min="0" max="24" step="0.05" value="9" aria-label="Time of day"></div>
+    <div class="sl" id="windS"><div class="art"><svg class="line" viewBox="0 0 160 48" preserveAspectRatio="none" aria-hidden="true"><path id="w1" stroke="#fff" stroke-opacity=".9" vector-effect="non-scaling-stroke"/><path id="w2" stroke="#fff" stroke-opacity=".5" vector-effect="non-scaling-stroke"/><path id="w3" stroke="#fff" stroke-opacity=".3" vector-effect="non-scaling-stroke"/></svg></div><i class="orb"><svg id="mill" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 0C-1-5 1-10 6-10 7-5 4-1 0 0zM0 0C5-1 10 1 10 6 5 7 1 4 0 0zM0 0C1 5-1 10-6 10-7 5-4 1 0 0zM0 0C-5 1-10-1-10-6-5-7-1-4 0 0z"/></svg></i><output class="tip" id="windOut" for="wind">Breeze</output><input id="wind" type="range" min="0" max="2" step="0.02" value="0.8" aria-label="Wind strength"></div>
   </div>
-  <label id="timeRow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><input id="time" type="range" min="0" max="24" step="0.05" value="9" aria-label="Time of day"><output id="timeOut">9:00</output></label>
+  <div id="seasons" role="group" aria-label="Season">
+    <button id="s0" aria-pressed="true" aria-label="Spring" title="Spring" style="--c:#ffb3dc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><path d="M12 9.4c-3-2-2.600-6 0-6s3 4 0 6zM14.500 11.200c1-3.500 4.900-4 5.700-1.500s-2.800 4.100-5.700 1.500zM13.600 14.100c3.600.2 5.200 3.800 3.100 5.300s-4.900-1.700-3.100-5.300zM10.400 14.100c1.800 3.600-1 6.800-3.100 5.300s-.5-5.100 3.100-5.300zM9.500 11.200c-2.900 2.600-6.500 1-5.700-1.500s4.700-2 5.700 1.500z"/></svg><span>Spring</span></button>
+    <button id="s1" aria-pressed="false" aria-label="Summer" title="Summer" style="--c:#ffd84f"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg><span>Summer</span></button>
+    <button id="s2" aria-pressed="false" aria-label="Autumn" title="Autumn" style="--c:#ffa960"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-9 5-14 15-14 0 10-5 14-11 14-1.500 0-3-.5-4-1.500M4 21c2-5 5-8 10-10"/></svg><span>Autumn</span></button>
+    <button id="s3" aria-pressed="false" aria-label="Winter" title="Winter" style="--c:#c3e7ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M3.800 7.250l16.400 9.500M20.200 7.250l-16.400 9.500M9.500 4.500l2.500 2 2.500-2M9.500 19.500l2.500-2 2.500 2"/></svg><span>Winter</span></button>
+  </div>
   <div id="btns">
-    <button id="walk" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.800"/><path d="M8 11.500l3-3.500 3 .5 1.500 3 3 1M11.500 8.500l-.5 6 3.500 2.500 1 4.500M11 14.500l-1.500 3.500-3 3"/></svg>Walk</button>
-    <button id="fly" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 9c4-2 7-.5 9.500 4 2.500-4.500 5.500-6 9.500-4M12 13v2.500"/></svg>Fly</button>
+    <button id="walk" aria-pressed="false" aria-label="Walk" title="Walk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.800"/><path d="M8 11.500l3-3.500 3 .5 1.500 3 3 1M11.500 8.500l-.5 6 3.500 2.500 1 4.500M11 14.500l-1.500 3.500-3 3"/></svg><span>Walk</span></button>
+    <button id="fly" aria-pressed="false" aria-label="Fly" title="Fly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 9c4-2 7-.5 9.500 4 2.500-4.500 5.500-6 9.500-4M12 13v2.500"/></svg><span>Fly</span></button>
     <button id="sound" class="icon" aria-pressed="false" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/><path class="on" d="M15.500 9c1.700 1.700 1.700 4.300 0 6M18.300 6.500c3.200 3.200 3.200 7.800 0 11"/></svg></button>
-    <button id="pause" class="icon" aria-pressed="false" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true" class="bars"><path d="M8.500 5.500v13M15.500 5.500v13"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="play"><path d="M8 5l11 7-11 7z"/></svg></button>
     <button id="moreBtn" class="icon" aria-expanded="false" aria-controls="more" aria-label="More settings" title="More settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/></svg></button>
   </div>
-  <div id="more" role="group" aria-label="More settings" hidden>
-    <label><span class="head">Wind <output id="windOut">Breeze</output></span><input id="wind" type="range" min="0" max="2" step="0.02" value="0.8" aria-label="Wind strength"></label>
-    <button id="day" aria-pressed="false"><span>Day cycle<small>Time passes by itself, season by season</small></span><i></i></button>
-    <div><span class="head" id="qualL" style="margin-bottom:8px">Picture quality</span><div class="seg" role="group" aria-labelledby="qualL"><button id="q0" aria-pressed="true">Auto</button><button id="q1" aria-pressed="false">High</button><button id="q2" aria-pressed="false">Max</button></div></div>
-    <button id="hide">Hide all controls</button>
-  </div>
 </div>
-<button id="show">Show controls</button>
-<button id="leave">Stop walking</button>
+<div id="more" class="glass" role="group" aria-label="More settings" hidden>
+  <button id="day" class="sw" aria-pressed="false"><span>Day cycle<small>Time passes, season by season</small></span><i></i></button>
+  <button id="pause" class="sw" aria-pressed="false"><span>Pause the scene</span><i></i></button>
+  <div><span class="head" id="qualL">Picture quality</span><div class="seg" role="group" aria-labelledby="qualL"><button id="q0" aria-pressed="true">Auto</button><button id="q1" aria-pressed="false">High</button><button id="q2" aria-pressed="false">Max</button></div></div>
+  <button id="hide">Hide all controls</button>
+</div>
+</div>
+<button id="show" class="glass">Show controls</button>
+<button id="leave" class="glass">Stop walking</button>
 <div id="stick"><i></i></div><div id="aim"></div><div id="veil">Lacing up your boots</div>
 <div id="load"><h1>Voxel alpine meadow</h1><p id="msg">Laying the first blocks</p><div id="bar"><i></i></div></div>
 
@@ -498,8 +519,11 @@ function turnSeason(dt) {                                 // ease the four weigh
   setSky();
 }
 for (let k = 0; k < 4; k++) $('s' + k).onclick = () => setSeason(k);
+function elevation(hour) { const day = (hour - 5.8) / 12.9; return day > 0 && day < 1 ? Math.sin(day * Math.PI) * .98 : -Math.sin(Math.min(1, (day <= 0 ? -day * 12.9 : (day - 1) * 12.9) / 4 * 1.57 / 1.2) * 1.57) * .5; }
+const orbY = el => el > 0 ? el * 11 : el * 18;          // how high the sun or moon rides on the time slider
+$('arc').setAttribute('d', 'M' + [...Array(97)].map((_, i) => (22 + i / 96 * 196).toFixed(1) + ' ' + (24 - orbY(elevation(i / 4))).toFixed(1)).join('L'));
 function setSky() {
-  const day = (hour - 5.8) / 12.9, el = day > 0 && day < 1 ? Math.sin(day * Math.PI) * .98 : -Math.sin(Math.min(1, (day <= 0 ? -day * 12.9 : (day - 1) * 12.9) / 4 * 1.57 / 1.2) * 1.57) * .5;
+  const el = elevation(hour);
   let i = 0; while (i < KEYS.length - 2 && el > KEYS[i + 1][0]) i++;
   const a = KEYS[i], b = KEYS[i + 1], t = ss(0, 1, clamp((el - a[0]) / (b[0] - a[0]))), m = k => lerp3(a[k], b[k], t);
   const w = ss(9.6, 17.6, hour), az = hour < 4 ? AZ0 : mix(AZ0, AZ1, w), moon = el < -.1;
@@ -515,7 +539,9 @@ function setSky() {
     mul(U.uSunC, [.74, .78, .88], s.w); U.uTop.value.lerp(U.uHor.value, s.w * .5); U.uFogC.value.lerp(U.uHor.value, s.w * .6);
     U.uCov.value = s.w * .075 + s.z * .02 - s.y * .055; M.final.uniforms.uEx.value *= 1 - s.w * .24;
   }
-  const hh = Math.floor(hour) % 24, mm = Math.floor(hour % 1 * 60 + 1e-3); $('timeOut').textContent = hh + ':' + String(mm).padStart(2, '0'); $('time').value = hour; $('time').setAttribute('aria-valuetext', $('timeOut').textContent);
+  const hh = Math.floor(hour) % 24, mm = Math.floor(hour % 1 * 60 + 1e-3); const part = hour < 5 || hour >= 21 ? 'Night' : hour < 7.5 ? 'Sunrise' : hour < 11.5 ? 'Morning' : hour < 13.5 ? 'Midday' : hour < 16.5 ? 'Afternoon' : hour < 19 ? 'Sunset' : 'Evening', text = hh + ':' + String(mm).padStart(2, '0') + ' ' + part, S = $('timeS');
+  if ($('timeOut').textContent !== text) { $('timeOut').textContent = text; $('time').setAttribute('aria-valuetext', text); }
+  $('time').value = hour; S.style.setProperty('--v', hour / 24); S.style.setProperty('--y', orbY(el)); S.classList.toggle('night', el < -.05);
 }
 
 /* ───────────── build everything, with progress ───────────── */
@@ -695,11 +721,15 @@ function gust(x, z) {
 }
 const toggle = (id, f) => $(id).addEventListener('click', () => { const v = $(id).getAttribute('aria-pressed') !== 'true'; $(id).setAttribute('aria-pressed', v); f(v); });
 $('time').addEventListener('input', e => { hour = +e.target.value; setSky(); });
-const showWind = () => { $('wind').style.setProperty('--p', wind * 50 + '%'); const n = wind < .1 ? 'Still' : wind < .5 ? 'Light' : wind < 1.1 ? 'Breeze' : wind < 1.6 ? 'Windy' : 'Storm'; $('windOut').textContent = n; $('wind').setAttribute('aria-valuetext', n); };
+function drawWind(t) {                                    // the waves rise towards the handle and the pinwheel turns with the wind
+  for (let k = 0; k < 3; k++) { let d = 'M'; for (let i = 0; i <= 40; i++) { const x = i / 40, amp = (1.2 + wind * 6.5) * (.35 + .65 * Math.exp(-Math.pow((x - wind / 2) * 2.6, 2))) * (1 - k * .2); d += (i ? 'L' : '') + x * 160 + ' ' + (24 + (k - 1) * 5 + Math.sin(x * (9 + k * 2.3) - t * (2.4 + k * .5) + k * 1.8) * amp).toFixed(1); } $('w' + (k + 1)).setAttribute('d', d); }
+  $('mill').style.transform = `rotate(${(t * 95 % 360).toFixed(1)}deg)`;
+}
+const showWind = () => { $('windS').style.setProperty('--v', wind / 2); drawWind(U.uWT.value); const n = wind < .1 ? 'Still' : wind < .5 ? 'Light' : wind < 1.1 ? 'Breeze' : wind < 1.6 ? 'Windy' : 'Storm'; $('windOut').textContent = n; $('wind').setAttribute('aria-valuetext', n); };
 $('wind').addEventListener('input', e => { wind = +e.target.value; showWind(); });
-const more = open => { $('more').hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); $('moreBtn').style.background = open ? 'var(--softer)' : ''; };
+const more = open => { $('more').hidden = !open; $('moreBtn').setAttribute('aria-expanded', open); $('moreBtn').style.background = open ? 'var(--fill2)' : ''; };
 $('moreBtn').onclick = () => more($('more').hidden);
-addEventListener('pointerdown', e => { if (!e.target.closest('#more,#moreBtn')) more(false); });
+addEventListener('pointerdown', e => { if (!e.target.closest('#more,#moreBtn,#ui')) more(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('more').hidden) { e.stopImmediatePropagation(); more(false); $('moreBtn').focus(); } }, true);
 let hintTimer; const hintFor = s => { $('hint').classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint').classList.add('gone'), s * 1000); };
 toggle('fly', v => { flying = v; if (v) setWalk(false); if (v && flyK < .05) flyT = 0; if (v && paused) $('pause').click(); });
@@ -710,20 +740,46 @@ $('show').onclick = () => { document.exitPointerLock?.(); document.body.classLis
 if (calm) { $('pause').setAttribute('aria-pressed', true); $('wind').value = wind; }
 showWind(); if (small) $('hint').textContent = 'Drag to look around, pinch to move closer, tap the meadow for a gust of wind';
 
-/* ───────────── sound, synthesised: wind, birds by day, crickets by night ───────────── */
+/* ───────────── sound, all synthesised: mountain wind, birds by day, crickets by night ───────────── */
+function makeAir(A) {                                     // the wind: one soft stereo noise split into layers, with a valley echo
+  const rate = A.sampleRate, node = (t, o) => { const n = A['create' + t](); for (const k in o) n[k] && n[k].value !== undefined ? n[k].value = o[k] : n[k] = o[k]; return n; };
+  const len = rate * 11 | 0, fade = rate * 2 | 0, buf = A.createBuffer(2, len, rate);
+  for (let c = 0; c < 2; c++) {                           // pink noise whose end melts into its start, so the loop has no seam
+    const d = buf.getChannelData(c), x = new Float32Array(len + fade); let a = 0, b = 0, e = 0;
+    for (let i = 0; i < x.length; i++) { const w = Math.random() * 2 - 1; a = .99765 * a + w * .099046; b = .963 * b + w * .2965164; e = .57 * e + w * 1.0526913; x[i] = (a + b + e + w * .1848) * .11; }
+    for (let i = 0; i < len; i++) { const k = Math.min(1, i / fade); d[i] = i < fade ? x[i] * Math.sqrt(k) + x[len + i] * Math.sqrt(1 - k) : x[i]; }
+  }
+  const ir = A.createBuffer(2, rate * 2.6 | 0, rate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / d.length; l += (Math.random() * 2 - 1 - l) * (.5 - .4 * t); d[i] = l * Math.pow(1 - t, 3) * Math.min(1, i / 900); } }
+  const out = node('Gain', { gain: 1 }), echo = node('Convolver', {}), wet = node('Gain', { gain: .4 }), limit = node('DynamicsCompressor', { threshold: -16, ratio: 4, attack: .02, release: .4 }), master = node('Gain', { gain: 0 }); echo.buffer = ir;
+  out.connect(limit); out.connect(echo).connect(wet).connect(limit); limit.connect(master).connect(A.destination);
+  const src = node('BufferSource', {}); src.buffer = buf; src.loop = true;
+  const layer = (...f) => { let n = src; for (const [type, frequency, Q] of f) n = n.connect(node('BiquadFilter', { type, frequency, Q })); const g = node('Gain', { gain: 0 }); n.connect(g).connect(out); return { f: n, g: g.gain }; };
+  const body = layer(['highpass', 110, .5], ['lowpass', 380, .3]), air = layer(['bandpass', 900, .45]), grass = layer(['highpass', 2400, .4], ['lowpass', 6500, .3]), hum = layer(['bandpass', 294, 16]), hum2 = layer(['bandpass', 440, 20]);
+  src.start();
+  return { out, master, buf, set(w, g, se, t, k = .5) {   // w: wind slider 0..2, g: the gust passing the camera 0..1
+    const v = w * (.3 + .7 * g), go = (p, x) => p.setTargetAtTime(x, t, k);
+    go(body.g, .05 + .30 * v); go(body.f.frequency, 300 + 240 * v); go(air.g, .02 + .20 * v * g); go(air.f.frequency, 720 + 520 * v);
+    go(grass.g, (.012 + .17 * v * g) * (1 - se.w * .75 + se.z * .4)); go(hum.g, (.10 + .55 * v) * (1 + se.w * .9)); go(hum.f.frequency, 278 + 38 * g); go(hum2.g, .30 * v * g * (1 + se.w)); go(hum2.f.frequency, 415 + 60 * g);
+  } };
+}
 let audio = null;
 toggle('sound', on => {
   if (!audio) {
-    const A = new (window.AudioContext || webkitAudioContext)(), out = A.createGain(), len = A.sampleRate * 4, buf = A.createBuffer(1, len, A.sampleRate), b = buf.getChannelData(0); let l = 0;
-    for (let i = 0; i < len; i++) { l = l * .97 + (Math.random() * 2 - 1) * .03; b[i] = l * 6 * Math.min(1, i / 9000, (len - i) / 9000); }
-    const src = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); src.buffer = buf; src.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .6; g.gain.value = 0; src.connect(f).connect(g).connect(out).connect(A.destination); src.start(); out.gain.value = 0;
+    const A = new (window.AudioContext || webkitAudioContext)(), W = makeAir(A), out = W.out;
     const tone = (t, f0, f1, d, v) => { const o = A.createOscillator(), e = A.createGain(), pan = A.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - .8; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + d * .3); e.gain.linearRampToValueAtTime(0, t + d); o.connect(e).connect(pan).connect(out); o.start(t); o.stop(t + d + .02); };
-    audio = { A, out, on: false, next: 0, puff() { g.gain.setTargetAtTime(.9, A.currentTime, .08); g.gain.setTargetAtTime(.25 * wind, A.currentTime + .5, .6); },
-      step(wet) { if (!this.on) return; const n = A.currentTime, s = A.createBufferSource(), q = A.createBiquadFilter(), e = A.createGain(), snowy = U.uSe.value.w > .5; s.buffer = buf; q.type = 'bandpass'; q.frequency.value = (wet ? 520 : snowy ? 2400 : 1100) * (.85 + Math.random() * .3); q.Q.value = .8; e.gain.setValueAtTime(0, n); e.gain.linearRampToValueAtTime(wet ? 1.6 : 1.1, n + .02); e.gain.exponentialRampToValueAtTime(.001, n + (wet ? .35 : .16)); s.connect(q).connect(e).connect(out); s.start(n, Math.random() * 3); s.stop(n + .4); },
-      tick(t) { if (!this.on || t < this.next) return; const n = A.currentTime + .05; this.next = t + .5 + Math.random() * 2; g.gain.setTargetAtTime((.1 + .3 * wind) * (.6 + Math.random() * .6), n, .9); f.frequency.setTargetAtTime(260 + wind * 260 + Math.random() * 180, n, 1);
-        if (season === 3) return; if (U.uNight.value > .4) for (let i = 0; i < 5; i++) tone(n + i * .07, 4300, 4250, .045, .012); else if (Math.random() < .6) { const f0 = 2200 + Math.random() * 2200, k = 2 + Math.random() * 5 | 0; for (let i = 0; i < k; i++) tone(n + i * .13, f0 * (1 + Math.random() * .25), f0 * (.8 + Math.random() * .5), .09, .022); } } };
+    audio = { A, W, on: false, next: 0, air: 0, swell: 0, puff() { this.swell = 1; this.air = 0; },
+      step(wet) { if (!this.on) return; const n = A.currentTime, s = A.createBufferSource(), q = A.createBiquadFilter(), e = A.createGain(), snowy = U.uSe.value.w > .5; s.buffer = W.buf; q.type = 'bandpass'; q.frequency.value = (wet ? 520 : snowy ? 2400 : 1100) * (.85 + Math.random() * .3); q.Q.value = .8; e.gain.setValueAtTime(0, n); e.gain.linearRampToValueAtTime(wet ? .7 : .5, n + .02); e.gain.exponentialRampToValueAtTime(.001, n + (wet ? .35 : .16)); s.connect(q).connect(e).connect(out); s.start(n, Math.random() * 9); s.stop(n + .4); },
+      tick() {
+        const t = A.currentTime; if (!this.on) return;
+        if (t >= this.air) { // follow the same gusts that bend the grass around the camera
+          this.air = t + .12; const x = cam.position.x, z = cam.position.z, q = U.uWT.value, a = Math.sin(x * .16 - q * 1.7 + z * .09) * .5 + .5, b = Math.sin(x * .05 - q * .8 + z * .045 + Math.sin(z * .1) * 1.2) * .5 + .5;
+          this.swell *= .9; W.set(Math.min(2.2, U.uW.value + this.swell * .7), Math.min(1, .55 * b * b + .35 * a * b + .1 + this.swell * .7), U.uSe.value, t, this.swell > .5 ? .12 : .45);
+        }
+        if (t < this.next) return; const n = t + .05; this.next = t + .9 + Math.random() * 2.8;
+        if (season === 3) return; if (U.uNight.value > .4) for (let i = 0; i < 5; i++) tone(n + i * .07, 4300, 4250, .045, .008); else if (Math.random() < .6) { const f0 = 2200 + Math.random() * 1800, k = 2 + Math.random() * 4 | 0; for (let i = 0; i < k; i++) tone(n + i * .13, f0 * (1 + Math.random() * .25), f0 * (.8 + Math.random() * .5), .09, .016); }
+      } };
   }
-  audio.on = on; audio.A.resume(); audio.out.gain.setTargetAtTime(on ? 1 : 0, audio.A.currentTime, .25);
+  audio.on = on; audio.A.resume(); audio.W.master.gain.setTargetAtTime(on ? 1.35 : 0, audio.A.currentTime, on ? .7 : .2);
 });
 
 /* ───────────── the living things ───────────── */
@@ -780,7 +836,7 @@ function frame(dt, mv) {
   moveCam(dt, T);
   if (walk.on) U.uPtr.value.set(walk.x, walk.z, .55, 0);
   else { const h = mouse.on && !ptrs.size && !paused ? meadowHit(mouse.x, mouse.y) : null, pt = U.uPtr.value; if (h) { const k = Math.min(1, dt * 7); pt.x += (h[0] - pt.x) * k; pt.y += (h[1] - pt.y) * k; } pt.z += ((h ? .75 : 0) - pt.z) * Math.min(1, dt * 3); }
-  live(mv, T); if (audio) audio.tick(T); draw(T);
+  live(mv, T); if (mv && !document.body.classList.contains('bare')) drawWind(U.uWT.value); if (audio) audio.tick(); draw(T);
 }
 (async () => {
   resize(); setSeason(season); U.uSe.value.set(0, 0, 0, 0).setComponent(season, 1); setSky(); await build(); cloudM = cloudMat(); resize(); await step(98, 'Opening the sky');
